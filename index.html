@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>美食大冒險</title>
+<style>
+:root{--bg:#f3e6d3;--panel:#e6d2b5;--ink:#3b2a1e;--grid:#ead9bf;--snake:#8a5a3b;--head:#5a3520;--pearl:#2b1b12;--accent:#c0392b;
+color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1611;--panel:#2b2018;--ink:#f1e3cf;--grid:#261c15;--snake:#c58f62;--head:#f0c89c;--pearl:#f4ead9;--accent:#ff7a59;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d1611;--panel:#2b2018;--ink:#f1e3cf;--grid:#261c15;--snake:#c58f62;--head:#f0c89c;--pearl:#f4ead9;--accent:#ff7a59;color-scheme:dark}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;touch-action:none;user-select:none}
+h1{margin:0;font-size:1.6rem;letter-spacing:.08em}
+.bar{display:flex;gap:24px;font-size:1.05rem}
+.bar b{font-size:1.3rem}
+.wrap{position:relative;width:min(94vw,500px,60vh)}
+canvas{width:100%;aspect-ratio:1;display:block;background:var(--grid);border:8px solid var(--panel);border-radius:20px}
+#msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;background:color-mix(in srgb,var(--bg) 82%,transparent);border-radius:14px;cursor:pointer;font-size:1.1rem;line-height:1.5}
+#msg strong{font-size:1.5rem;color:var(--accent)}
+#zo{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:min(100%,300px);margin:4px 0}
+#zo button{display:flex;flex-direction:column;align-items:center;padding:4px 0;font-size:1.5rem;line-height:1.2;border:1px solid transparent;border-radius:12px;background:var(--panel);color:var(--ink);cursor:pointer;font-family:inherit}
+#zo button small{font-size:.7rem}
+#shop,#fish,#dress{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;background:var(--bg);border-radius:14px;z-index:5;font-size:1.05rem}
+#shop.show,#fish.show,#dress.show{display:flex}
+#shop strong,#fish strong,#dress strong{font-size:1.4rem;color:var(--accent)}
+#shop .row{display:flex;gap:22px}
+#ord,#tray{font-size:1.4rem;min-height:2rem;padding:0 8px}
+#menu{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:min(92%,340px)}
+#menu button{font-size:1.8rem;padding:8px 0;border:1px solid var(--accent);border-radius:12px;background:var(--panel);cursor:pointer}
+#menu button:active{background:var(--accent)}
+#fc{width:min(58%,230px);aspect-ratio:3/4;background:var(--grid);border:1px solid var(--accent);border-radius:12px;touch-action:none}
+#fish small{padding:0 12px}
+#dress{overflow:auto;gap:6px}
+#dc{width:100px;height:100px;border-radius:50%;background:var(--grid);border:1px solid var(--accent)}
+.drow{display:flex;align-items:center;gap:4px;font-size:.85rem}
+.drow span{width:2.6em}
+.drow button{font-size:1.2rem;width:1.9em;height:1.9em;padding:0;border:1px solid transparent;border-radius:10px;background:var(--panel);color:var(--ink);cursor:pointer}
+.drow button.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#dok{font-size:1.05rem;padding:8px 24px;border:0;border-radius:14px;background:var(--accent);color:#fff;cursor:pointer;font-family:inherit}
+#zo button.on{border-color:var(--accent);background:var(--bg);box-shadow:0 0 0 1px var(--accent)}
+#go{font-size:1.1rem;padding:8px 28px;border:0;border-radius:14px;background:var(--accent);color:#fff;cursor:pointer;font-family:inherit;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.pad{display:grid;grid-template-columns:repeat(3,76px);grid-template-rows:repeat(2,60px);gap:10px}
+.pad button{font-size:1.4rem;border:1px solid var(--accent);border-radius:16px;background:var(--panel);color:var(--accent);cursor:pointer;box-shadow:0 3px 0 var(--accent);transition:transform .08s,box-shadow .08s}
+.pad button:active{transform:translateY(3px);box-shadow:0 0 0 var(--accent)}
+.pad button:active{background:var(--accent);color:#fff}
+.pad button:focus-visible{outline:3px solid var(--accent)}
+.pad .u{grid-column:2}
+</style>
+</head>
+<body>
+<h1>美食大冒險</h1>
+<div class="bar"><span>分數 <b id="sc">0</b></span><span>最高 <b id="hi">0</b></span></div>
+<div class="wrap">
+<canvas id="c" width="400" height="400"></canvas>
+<div id="msg"><strong id="ttl">選你的生肖頭像</strong><span id="info">吃美食，別撞到自己<br>吃到神祕的 M 去打工、吃到 🐟 去釣魚、吃到 💄 去變裝<br>方向鍵、滑動或下方按鈕控制</span><div id="zo"></div><button id="go">開始遊戲</button></div>
+<div id="shop"><strong>速食店打工中</strong><div class="row"><span>時間 <b id="st">20</b></span><span>完成 <b id="sd">0</b></span></div><div id="ord"></div><div id="tray"></div><div id="menu"></div></div>
+<div id="fish"><strong>釣魚關卡</strong><small>按住畫面（或空白鍵）拉起釣竿，讓綠色區塊罩住魚</small><canvas id="fc" width="240" height="320"></canvas><div id="fres"></div></div>
+<div id="dress"><strong>變裝時間 💄</strong><canvas id="dc" width="120" height="120"></canvas><div id="drows"></div><button id="dok">完成，出發！</button></div>
+</div>
+<div class="pad">
+<button class="u" data-d="U" aria-label="上">▲</button>
+<button data-d="L" aria-label="左" style="grid-row:2;grid-column:1">◀</button>
+<button data-d="D" aria-label="下" style="grid-row:2;grid-column:2">▼</button>
+<button data-d="R" aria-label="右" style="grid-row:2;grid-column:3">▶</button>
+</div>
+<script>
+const N=16,S=25,FOODS=["🍓","🍳","🥩","🍰","🧋"],cv=document.getElementById("c"),g=cv.getContext("2d");
+const msg=document.getElementById("msg"),scEl=document.getElementById("sc"),hiEl=document.getElementById("hi");
+const V={U:[0,-1],D:[0,1],L:[-1,0],R:[1,0]};
+let snake,dir,next,pearl,food,score,timer,running=false,hi=0;
+try{hi=+localStorage.getItem("pearl-hi")||0}catch(e){}
+hiEl.textContent=hi;
+const col=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function reset(){
+  snake=[[8,8],[7,8],[6,8]];grow=0;wear={hat:"",face:"",neck:""};dir="R";next="R";score=0;scEl.textContent=0;items=[];placePearl();
+}
+let items=[];
+function spawn(){
+  const r0=Math.random();
+  const f=r0<.06?"M":r0<.12?"🐟":r0<.18?"💄":FOODS[Math.floor(Math.random()*FOODS.length)];
+  let x,y;
+  do{x=Math.floor(Math.random()*N);y=Math.floor(Math.random()*N)}
+  while(snake.some(s=>s[0]===x&&s[1]===y)||items.some(t=>t.x===x&&t.y===y));
+  items.push({x,y,f});
+}
+function placePearl(){while(items.length<6)spawn()}
+function start(){
+  reset();running=true;msg.style.display="none";clearInterval(timer);
+  timer=setInterval(tick,210);draw();
+}
+function over(){
+  running=false;clearInterval(timer);
+  if(score>hi){hi=score;hiEl.textContent=hi;try{localStorage.setItem("pearl-hi",hi)}catch(e){}}
+  document.getElementById("ttl").textContent="遊戲結束";document.getElementById("info").innerHTML="你吃了 "+score+" 道美食<br>可以換個生肖再玩";
+  msg.style.display="flex";
+}
+function tick(){
+  dir=next;
+  const h=snake[0],d=V[dir],nx=[h[0]+d[0],h[1]+d[1]];
+  if(nx[0]<0||nx[1]<0||nx[0]>=N||nx[1]>=N||snake.some(s=>s[0]===nx[0]&&s[1]===nx[1])){draw();return over()}
+  snake.unshift(nx);
+  const hit=items.findIndex(t=>t.x===nx[0]&&t.y===nx[1]);
+  if(hit>=0){
+    const food=items[hit].f;items.splice(hit,1);
+    const wasM=food==="M",wasF=food==="🐟",wasD=food==="💄";score++;scEl.textContent=score;placePearl();
+    clearInterval(timer);timer=setInterval(tick,Math.max(120,210-score*4));
+    if(wasM){draw();return openShop()}
+    if(wasF){draw();return openFish()}
+    if(wasD){draw();return openDress()}
+  }else if(grow>0)grow--;else snake.pop();
+  draw();
+}
+function draw(){
+  g.clearRect(0,0,400,400);
+  g.font=(S-3)+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  g.textAlign="center";g.textBaseline="middle";
+  items.forEach(t=>{const px=t.x*S+S/2,py=t.y*S+S/2+1;
+  if(t.f==="M"){g.save();g.fillStyle="#ffc72c";g.beginPath();g.arc(px,py-1,S/2,0,7);g.fill();g.fillStyle="#d52b1e";g.font="bold "+(S-6)+"px sans-serif";g.fillText("M",px,py);g.restore()}else g.fillText(t.f,px,py)});
+  const L=snake.length;
+  for(let i=L-1;i>=0;i--){
+    const s=snake[i],cx=s[0]*S+S/2,cy=s[1]*S+S/2;
+    if(i){
+      const r=S/2-3.5-Math.min(3,i/L*3);
+      g.fillStyle=col("--snake");g.beginPath();g.arc(cx,cy,r,0,7);g.fill();
+    }else{
+      g.save();g.shadowColor=col("--accent");g.shadowBlur=14;
+      g.fillStyle="#fff7e8";g.beginPath();g.arc(cx,cy,S/2+2,0,7);g.fill();g.restore();
+      g.strokeStyle=col("--accent");g.lineWidth=1.5;g.beginPath();g.arc(cx,cy,S/2+2,0,7);g.stroke();
+      outfit(g,cx,cy,1);
+    }
+  }
+}
+const MENU=["🍔","🍟","🥤","🍗","🍦"],$=id=>document.getElementById(id);
+let shopT,shopLeft=0,served=0,order=[],tray=[];
+MENU.forEach(e=>{const b=document.createElement("button");b.textContent=e;b.addEventListener("click",()=>addItem(e));$("menu").appendChild(b)});
+function upd(){$("st").textContent=shopLeft;$("sd").textContent=served}
+function renderShop(){$("ord").textContent="客人點："+order.join(" ");$("tray").textContent="餐盤："+(tray.join(" ")||"（空）")}
+function newOrder(){
+  const n=2+Math.floor(Math.random()*2);
+  order=Array.from({length:n},()=>MENU[Math.floor(Math.random()*MENU.length)]);
+  tray=[];renderShop();
+}
+function openShop(){
+  clearInterval(timer);shopLeft=20;served=0;
+  $("shop").classList.add("show");newOrder();upd();
+  shopT=setInterval(()=>{shopLeft--;upd();if(shopLeft<=0)closeShop()},1000);
+}
+function addItem(e){
+  if(shopLeft<=0)return;
+  tray.push(e);
+  if(tray[tray.length-1]!==order[tray.length-1]){tray=[];renderShop();return}
+  if(tray.length===order.length){served++;score+=2;scEl.textContent=score;shopLeft=Math.min(30,shopLeft+2);upd();newOrder();return}
+  renderShop();
+}
+function closeShop(){
+  clearInterval(shopT);shopLeft=0;
+  $("ord").textContent="打工結束！完成 "+served+" 單，加 "+served*2+" 分";$("tray").textContent="";
+  setTimeout(()=>{$("shop").classList.remove("show");draw();timer=setInterval(tick,Math.max(120,210-score*4))},1600);
+}
+let fishing=false,hold=false,grow=0,fishRAF,fish,zone,prog,fT,last,tgt,tcd;
+const EMO='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif',fg=$("fc").getContext("2d");
+function openFish(){
+  clearInterval(timer);fishing=true;hold=false;
+  fish={y:.5};tgt=.5;tcd=0;zone={y:.5,v:0,h:.28};prog=.3;fT=25;last=performance.now();
+  $("fish").classList.add("show");fishRAF=requestAnimationFrame(fstep);
+}
+function fstep(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  tcd-=dt;if(tcd<=0){tgt=.08+Math.random()*.84;tcd=.6+Math.random()*.9}
+  fish.y+=(tgt-fish.y)*Math.min(1,dt*3.2);
+  zone.v+=(hold?-2.4:1.7)*dt;zone.v*=.97;zone.y+=zone.v*dt;
+  const lo=zone.h/2,hi2=1-zone.h/2;
+  if(zone.y<lo){zone.y=lo;zone.v=0}if(zone.y>hi2){zone.y=hi2;zone.v=0}
+  const inside=Math.abs(fish.y-zone.y)<zone.h/2;
+  prog=Math.max(0,Math.min(1,prog+(inside?.28:-.2)*dt));fT-=dt;
+  fdraw();$("fres").textContent="剩 "+Math.max(0,Math.ceil(fT))+" 秒";
+  if(prog>=1)return fishEnd(true);
+  if(prog<=0||fT<=0)return fishEnd(false);
+  fishRAF=requestAnimationFrame(fstep);
+}
+function fdraw(){
+  const W=240,H=320,tx=50,tw=80,ty=10,th=300;
+  fg.clearRect(0,0,W,H);
+  fg.fillStyle="rgba(70,140,200,.25)";fg.fillRect(tx,ty,tw,th);
+  fg.strokeStyle=col("--accent");fg.lineWidth=1;fg.strokeRect(tx,ty,tw,th);
+  fg.fillStyle="rgba(59,178,115,.55)";fg.fillRect(tx+2,ty+(zone.y-zone.h/2)*th,tw-4,zone.h*th);
+  fg.font="30px "+EMO;fg.textAlign="center";fg.textBaseline="middle";
+  fg.fillText("🐟",tx+tw/2,ty+fish.y*th);
+  fg.strokeRect(160,ty,30,th);
+  fg.fillStyle="#ffc72c";fg.fillRect(161,ty+th*(1-prog)+1,28,th*prog-1);
+}
+function fishEnd(win){
+  cancelAnimationFrame(fishRAF);
+  if(win){grow+=3;score+=3;scEl.textContent=score}
+  $("fres").textContent=win?"釣到了！蛇變長 3 節 🐟":"魚跑掉了…";
+  setTimeout(()=>{$("fish").classList.remove("show");fishing=false;draw();timer=setInterval(tick,Math.max(120,210-score*4))},1600);
+}
+$("fish").addEventListener("pointerdown",()=>{hold=true});
+addEventListener("pointerup",()=>{hold=false});
+addEventListener("pointercancel",()=>{hold=false});
+addEventListener("keyup",e=>{if(e.key===" "||e.key==="ArrowUp"||e.key==="w")hold=false});
+const WEAR=[["hat","帽子",["","🎩","👑","🎀","🧢","🎓"]],["face","臉部",["","🕶️","👓","😷","🥸"]],["neck","頸部",["","🧣","🎀","📿","🔔"]]];
+let dressing=false,wear={hat:"",face:"",neck:""};
+const dg=$("dc").getContext("2d");
+function outfit(c,cx,cy,k){
+  c.save();c.textAlign="center";c.textBaseline="middle";
+  c.font=(22*k)+"px "+EMO;c.fillText(head,cx,cy+k);
+  if(wear.face){c.font=(15*k)+"px "+EMO;c.fillText(wear.face,cx,cy+2*k)}
+  if(wear.hat){c.font=(14*k)+"px "+EMO;c.fillText(wear.hat,cx,cy-11*k)}
+  if(wear.neck){c.font=(12*k)+"px "+EMO;c.fillText(wear.neck,cx,cy+12*k)}
+  c.restore();
+}
+function dprev(){dg.clearRect(0,0,120,120);outfit(dg,60,60,2.6)}
+function dsel(){document.querySelectorAll("#drows button").forEach(b=>b.classList.toggle("on",wear[b.dataset.k]===b.dataset.o))}
+WEAR.forEach(([key,label,opts])=>{
+  const r=document.createElement("div");r.className="drow";r.innerHTML="<span>"+label+"</span>";
+  opts.forEach(o=>{const b=document.createElement("button");b.textContent=o||"✕";b.dataset.k=key;b.dataset.o=o;
+    b.addEventListener("click",()=>{wear[key]=o;dsel();dprev()});r.appendChild(b)});
+  $("drows").appendChild(r);
+});
+function openDress(){clearInterval(timer);dressing=true;dsel();dprev();$("dress").classList.add("show")}
+$("dok").addEventListener("click",()=>{$("dress").classList.remove("show");dressing=false;score+=2;scEl.textContent=score;draw();timer=setInterval(tick,Math.max(120,210-score*4))});
+function turn(k){
+  if(fishing||dressing||shopLeft>0)return;
+  const opp={U:"D",D:"U",L:"R",R:"L"};
+  if(k&&opp[k]!==dir)next=k;
+}
+addEventListener("keydown",e=>{
+  if(dressing)return;
+  if(fishing){if(e.key===" "||e.key==="ArrowUp"||e.key==="w"){e.preventDefault();hold=true}return}
+  const m={ArrowUp:"U",ArrowDown:"D",ArrowLeft:"L",ArrowRight:"R",w:"U",s:"D",a:"L",d:"R"}[e.key];
+  if(m){e.preventDefault();if(!running)start();turn(m)}
+  else if((e.key===" "||e.key==="Enter")&&!running&&e.target.tagName!=="BUTTON")start();
+});
+document.querySelectorAll(".pad button").forEach(b=>b.addEventListener("click",()=>{if(!running)start();turn(b.dataset.d)}));
+const ZO=[["🐭","鼠"],["🐮","牛"],["🐯","虎"],["🐰","兔"],["🐲","龍"],["🐍","蛇"],["🐴","馬"],["🐑","羊"],["🐵","猴"],["🐔","雞"],["🐶","狗"],["🐷","豬"]];
+let head=ZO[0][0];
+try{head=localStorage.getItem("pearl-zo")||head}catch(x){}
+const zo=document.getElementById("zo");
+function pick(e){head=e;try{localStorage.setItem("pearl-zo",e)}catch(x){}[...zo.children].forEach(b=>b.classList.toggle("on",b.dataset.e===e))}
+ZO.forEach(([e,n])=>{const b=document.createElement("button");b.innerHTML=e+"<small>"+n+"</small>";b.dataset.e=e;b.addEventListener("click",()=>pick(e));zo.appendChild(b)});
+pick(head);
+document.getElementById("go").addEventListener("click",start);
+let tx,ty;
+addEventListener("touchstart",e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+addEventListener("touchend",e=>{
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
+  turn(Math.abs(dx)>Math.abs(dy)?(dx>0?"R":"L"):(dy>0?"D":"U"));
+},{passive:true});
+reset();draw();
+</script>
+</body>
+</html>
